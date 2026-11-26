@@ -149,7 +149,7 @@ act.
 ## Verification log (2026-11-26)
 
 - **Offline:** `npm run typecheck` clean against pi-ai 1.6.1 (symlinked types);
-  `npm test` green — 92 tests (wire format across 6 models × 2 regions × 7
+  `npm test` green — 93 tests (wire format across 6 models × 2 regions × 7
   thinking levels, catalog invariants, recorded-body error tests against pi's
   real classifiers, discovery, auth, fake-pi entry). The suite is offline by
   construction (`test/no-network.ts` makes any dial-out throw).
