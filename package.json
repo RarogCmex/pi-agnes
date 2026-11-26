@@ -1,0 +1,48 @@
+{
+  "name": "@rarogcmex/pi-agnes",
+  "version": "0.1.0",
+  "description": "Agnes AI provider for pi — two regional providers (`agnes` intl, `agnes-cn` China), curated chat catalog (measured output caps, dated CNY→USD pricing), the documented enable_thinking toggle, /login and a readable auth/quota error layer.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RarogCmex/pi-agnes.git"
+  },
+  "bugs": {
+    "url": "https://github.com/RarogCmex/pi-agnes/issues"
+  },
+  "homepage": "https://github.com/RarogCmex/pi-agnes#readme",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "pi-coding-agent",
+    "agnes",
+    "agnes-ai",
+    "openai-compat"
+  ],
+  "scripts": {
+    "test": "node --test --import ./test/no-network.ts 'test/*.test.ts'",
+    "typecheck": "tsc -p tsconfig.json",
+    "check": "npm run typecheck && npm test",
+    "live": "node live/check.ts"
+  },
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
