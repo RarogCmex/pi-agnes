@@ -170,6 +170,34 @@ export function regionOf(message: {
 export type HelpKind = "auth" | "quota";
 
 /**
+ * Build the persistent help entry content for an auth failure.
+ * Extracted from index.ts turn_end handler to avoid duplication with clarifyAuthError.
+ */
+export function buildAuthHelpContent(region: Region): string {
+  const providerId = PROVIDER_IDS[region];
+  return (
+    `${providerId}: authentication failed (HTTP 401). Agnes rejected the key, or the ` +
+    "request carried no `Authorization: Bearer …` header. " +
+    `Create or verify a key at ${CONSOLE_URLS[region]}, then run ` +
+    `\`/login ${providerId}\` or set ${API_KEY_ENV_VARS[region]}.`
+  );
+}
+
+/**
+ * Build the persistent help entry content for a quota failure.
+ * Extracted from index.ts turn_end handler to avoid duplication with clarifyQuotaError.
+ */
+export function buildQuotaHelpContent(region: Region): string {
+  const providerId = PROVIDER_IDS[region];
+  return (
+    `${providerId}: the account has insufficient balance/quota (HTTP 403, ` +
+    "`insufficient_user_quota`). The key was accepted, so rotating it will not help. " +
+    `Top up or check usage at ${CONSOLE_URLS[region]} ` +
+    `(no public usage/balance API).`
+  );
+}
+
+/**
  * Which persistent help entry a finalized error needs.
  *
  * `turn_end` runs after `message_end`, which rewrites the stored message in

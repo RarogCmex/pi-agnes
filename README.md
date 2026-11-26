@@ -38,14 +38,16 @@ Prices are **list prices per 1M tokens** (input / output / cached input);
 CNY column is converted to USD for pi at the dated rate above. Promotional
 Angel User Trial prices ($0/¥0 for `default` accounts) are noted, never booked.
 
+<!-- MODELS:BEGIN -->
 | id | context | max out | intl USD | CN CNY | notes |
 |---|---|---|---|---|---|
 | `agnes-2.5-flash` | 524,288 ‡ | 65,536 ‡ | $0.05 / $0.15 / $0.005 | ¥0.35 / ¥1.00 / ¥0.035 | trial $0/¥0 today; **retires 2026-11-30** |
-| `agnes-2.5-pro` | 1,000,000 † | 65,536 ‡ | $0.45 / $0.90 / $0.045 | ¥3.00 / ¥6.00 / ¥0.30 | |
-| `agnes-2.5-pro-beta` | 1,000,000 † | 65,536 ‡ | $0.10 / $0.30 / $0.01 | ¥0.70 / ¥2.10 / ¥0.07 | |
+| `agnes-2.5-pro` | 1,000,000 † | 65,536 ‡ | $0.45 / $0.90 / $0.045 | ¥3.00 / ¥6.00 / ¥0.30 |  |
+| `agnes-2.5-pro-beta` | 1,000,000 † | 65,536 ‡ | $0.10 / $0.30 / $0.01 | ¥0.70 / ¥2.10 / ¥0.07 |  |
 | `agnes-2.5-pro-theta` | 128,000 § | 65,536 ‡ | $0.10 / $0.30 / $0.01 | ¥0.70 / ¥2.00 / ¥0.07 | window undocumented |
 | `agnes-3.0-flash` | 524,288 ‡ | 65,536 ‡ | $0.05 / $0.15 / $0.005 | ¥0.35 / ¥1.00 / ¥0.035 | trial $0/¥0 today |
-| `agnes-3.0-pro` | 1,000,000 † | 262,144 ‡ | $0.10 / $0.30 / $0.01 | ¥0.70 / ¥2.00 / ¥0.07 | |
+| `agnes-3.0-pro` | 1,000,000 † | 262,144 ‡ | $0.10 / $0.30 / $0.01 | ¥0.70 / ¥2.00 / ¥0.07 |  |
+<!-- MODELS:END -->
 
 Legend (every row is dated 2026-11-26):
 

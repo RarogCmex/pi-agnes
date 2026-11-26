@@ -138,6 +138,61 @@ async function get(region: Region, key: string, path: string): Promise<Response>
   return { status: response.status, headers: response.headers, text: await response.text() };
 }
 
+const MAX_RETRIES = 3;
+const INITIAL_DELAY_MS = 1000;
+const MAX_DELAY_MS = 10000;
+
+/**
+ * Wrap a POST call with retry-on-429 backoff. Free-tier accounts hit account-level
+ * RPM limits; retrying with exponential backoff lets the harness complete instead
+ * of failing the entire run on a transient throttle.
+ */
+async function callWithRetry(
+  region: Region,
+  key: string,
+  path: string,
+  body: unknown,
+): Promise<Response> {
+  let lastResponse = await call(region, key, path, body);
+  
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    if (lastResponse.status !== 429) {
+      return lastResponse;
+    }
+    
+    const delay = Math.min(INITIAL_DELAY_MS * Math.pow(2, attempt - 1), MAX_DELAY_MS);
+    console.log(`  [429] rate limited, retry ${attempt}/${MAX_RETRIES} after ${delay}ms`);
+    await sleep(delay);
+    lastResponse = await call(region, key, path, body);
+  }
+  
+  return lastResponse;
+}
+
+/**
+ * Wrap a GET call with retry-on-429 backoff. Same rationale as callWithRetry.
+ */
+async function getWithRetry(
+  region: Region,
+  key: string,
+  path: string,
+): Promise<Response> {
+  let lastResponse = await get(region, key, path);
+  
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    if (lastResponse.status !== 429) {
+      return lastResponse;
+    }
+    
+    const delay = Math.min(INITIAL_DELAY_MS * Math.pow(2, attempt - 1), MAX_DELAY_MS);
+    console.log(`  [429] rate limited, retry ${attempt}/${MAX_RETRIES} after ${delay}ms`);
+    await sleep(delay);
+    lastResponse = await get(region, key, path);
+  }
+  
+  return lastResponse;
+}
+
 function record(row: Omit<LedgerRow, "ts" | "key_sha256_12"> & { key: string }): void {
   const { key, ...rest } = row;
   rows.push({ ...rest, key_sha256_12: fingerprint(key), ts: new Date().toISOString() });
@@ -203,7 +258,7 @@ async function main(): Promise<void> {
   //    (404 model_not_found), proving the credential was accepted. Free.
   for (const region of [REGIONS.intl, REGIONS.cn]) {
     const key = region.name === "intl" ? intlKey : cnKey;
-    const response = await call(region, key, "/chat/completions", {
+    const response = await callWithRetry(region, key, "/chat/completions", {
       model: "__agnes_definitely_not_a_model__",
       messages: [{ role: "user", content: "x" }],
       max_tokens: 1,
@@ -231,7 +286,7 @@ async function main(): Promise<void> {
 
   // B. Auth negative control: a garbage key must be rejected. Free.
   for (const region of [REGIONS.intl, REGIONS.cn]) {
-    const response = await call(region, "bogus-key-xyz", "/chat/completions", {
+    const response = await callWithRetry(region, "bogus-key-xyz", "/chat/completions", {
       model: "agnes-2.5-flash",
       messages: [{ role: "user", content: "x" }],
       max_tokens: 1,
@@ -260,7 +315,7 @@ async function main(): Promise<void> {
   // C. Listing parity: every curated chat id must be listed on its region.
   for (const region of [REGIONS.intl, REGIONS.cn]) {
     const key = region.name === "intl" ? intlKey : cnKey;
-    const response = await get(region, key, "/models");
+    const response = await getWithRetry(region, key, "/models");
     const ids: string[] = parseJSON(response.text)?.data?.map((entry: any) => entry.id) ?? [];
     const missing = [...CATALOG_BY_ID.keys()].filter((id) => !ids.includes(id));
     const ok = response.status === 200 && missing.length === 0;
@@ -289,7 +344,7 @@ async function main(): Promise<void> {
   for (const region of [REGIONS.intl, REGIONS.cn]) {
     const key = region.name === "intl" ? intlKey : cnKey;
     for (const id of CATALOG_BY_ID.keys()) {
-      const response = await call(region, key, "/chat/completions", {
+      const response = await callWithRetry(region, key, "/chat/completions", {
         model: id,
         messages: [{ role: "user", content: "x" }],
         max_tokens: 99_999_999,
@@ -330,7 +385,7 @@ async function main(): Promise<void> {
   for (const [regionName, id] of trialIds) {
     const region = REGIONS[regionName];
     const key = regionName === "intl" ? intlKey : cnKey;
-    const response = await call(region, key, "/chat/completions", {
+    const response = await callWithRetry(region, key, "/chat/completions", {
       model: id,
       messages: [{ role: "user", content: "Say OK" }],
       max_tokens: 8,
@@ -382,7 +437,7 @@ async function main(): Promise<void> {
         max_tokens: 8,
       };
       if (kwargs) body0.chat_template_kwargs = kwargs;
-      const response = await call(region, intlKey, "/chat/completions", body0);
+      const response = await callWithRetry(region, intlKey, "/chat/completions", body0);
       const message = parseJSON(response.text)?.choices?.[0]?.message ?? {};
       const hasReasoning = typeof message.reasoning_content === "string" &&
         message.reasoning_content.length > 0;
@@ -413,7 +468,7 @@ async function main(): Promise<void> {
   //    Free by construction and confirms the quota error dialect is current.
   for (const region of [REGIONS.intl, REGIONS.cn]) {
     const key = region.name === "intl" ? intlKey : cnKey;
-    const response = await call(region, key, "/chat/completions", {
+    const response = await callWithRetry(region, key, "/chat/completions", {
       model: "agnes-2.5-pro",
       messages: [{ role: "user", content: "x" }],
       max_tokens: 8,
@@ -445,7 +500,7 @@ async function main(): Promise<void> {
   if (flags.has("overflow")) {
     const region = REGIONS.intl;
     const chunk = "The quick brown fox jumps over the lazy dog. ";
-    const response = await call(region, intlKey, "/chat/completions", {
+    const response = await callWithRetry(region, intlKey, "/chat/completions", {
       model: "agnes-2.5-flash",
       messages: [{ role: "user", content: chunk.repeat(70_000) }],
       max_tokens: 8,

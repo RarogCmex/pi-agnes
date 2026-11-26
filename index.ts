@@ -40,6 +40,8 @@
 import { openAICompletionsApi } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
+  buildAuthHelpContent,
+  buildQuotaHelpContent,
   classifyHelp,
   clarifyAuthError,
   clarifyQuotaError,
@@ -112,16 +114,8 @@ export default function (pi: ExtensionAPI) {
       return;
     }
     const content = kind === "quota"
-      ? `${providerId}: the account has insufficient balance/quota (HTTP 403, ` +
-        "`insufficient_user_quota`). The key was accepted, so rotating it will not help. " +
-        `Top up or check usage at ${region === "cn" ? "https://platform.agnes-ai.cn" : "https://platform.agnes-ai.com"} ` +
-        `(no public usage/balance API).`
-      : `${providerId}: authentication failed (HTTP 401). Agnes rejected the key, or the ` +
-        "request carried no `Authorization: Bearer …` header. Create or verify a key at " +
-        `${
-          region === "cn" ? "https://platform.agnes-ai.cn" : "https://platform.agnes-ai.com"
-        }, then run \`/login ${providerId}\` or set ` +
-        `${region === "cn" ? "AGNES_CN_API_KEY" : "AGNES_API_KEY"}.`;
+      ? buildQuotaHelpContent(region)
+      : buildAuthHelpContent(region);
     return {
       entries: [
         ...event.entries,
