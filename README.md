@@ -22,12 +22,12 @@ overridable per session with `AGNES_CNY_PER_USD`.
 
 ```bash
 node scripts/link-pi.mjs     # one-time: symlinks pi's own packages for typecheck/tests
-pi install /path/to/pi-agnes
+pi install git:github.com/RarogCmex/pi-agnes@main
 export AGNES_API_KEY=…       # international
 export AGNES_CN_API_KEY=…    # China
 ```
 
-Or run without installing: `pi -e /path/to/pi-agnes/index.ts --list-models`.
+Or run without installing: `pi -e ./index.ts --list-models`.
 `/login agnes` and `/login agnes-cn` store keys in pi's auth store and point at
 the regional console (`platform.agnes-ai.com` / `platform.agnes-ai.cn`).
 
